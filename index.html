@@ -11,48 +11,60 @@
       background: #1a1a2e;
       color: #eee;
       min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
       padding: 20px;
     }
     .container {
       background: #16213e;
-      padding: 30px;
+      padding: 24px;
       border-radius: 12px;
       box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-      width: 100%;
-      max-width: 400px;
+      max-width: 600px;
+      margin: 0 auto;
     }
-    h1 { text-align: center; margin-bottom: 24px; color: #e94560; }
-    .input-group { margin-bottom: 16px; }
-    label { display: block; margin-bottom: 6px; font-size: 14px; color: #aaa; }
-    input {
+    h1 { text-align: center; margin-bottom: 20px; color: #e94560; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      background: #0f3460;
+      border: none;
+      border-radius: 8px;
+      color: #aaa;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .tab.active { background: #e94560; color: #fff; }
+    .panel { display: none; }
+    .panel.show { display: block; }
+    .input-group { margin-bottom: 14px; }
+    label { display: block; margin-bottom: 6px; font-size: 13px; color: #aaa; }
+    input, select {
       width: 100%;
       padding: 12px;
       border: 2px solid #0f3460;
       border-radius: 8px;
       background: #0f3460;
       color: #fff;
-      font-size: 16px;
+      font-size: 15px;
     }
-    input:focus { outline: none; border-color: #e94560; }
+    input:focus, select:focus { outline: none; border-color: #e94560; }
     button {
       width: 100%;
-      padding: 14px;
+      padding: 12px;
       background: #e94560;
       border: none;
       border-radius: 8px;
       color: #fff;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: bold;
       cursor: pointer;
       margin-top: 8px;
     }
     button:hover { background: #d63850; }
+    button.secondary { background: #0f3460; }
     .result {
-      margin-top: 24px;
-      padding: 16px;
+      margin-top: 20px;
+      padding: 14px;
       background: #0f3460;
       border-radius: 8px;
       display: none;
@@ -68,87 +80,167 @@
     .profit { color: #4ade80; }
     .loss { color: #f87171; }
     .tax-note { font-size: 12px; color: #666; margin-top: 16px; text-align: center; }
+    
+    /* Item Search Styles */
+    .search-container { position: relative; }
+    .search-results {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #0f3460;
+      border-radius: 8px;
+      max-height: 250px;
+      overflow-y: auto;
+      display: none;
+      z-index: 10;
+    }
+    .search-results.show { display: block; }
+    .search-item {
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #1a1a2e;
+    }
+    .search-item:hover { background: #16213e; }
+    .search-item .price { color: #4ade80; font-size: 13px; }
+    
+    /* Hot Flips Styles */
+    .flip-item {
+      padding: 12px;
+      background: #0f3460;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .flip-item .name { font-weight: bold; }
+    .flip-item .spread { color: #4ade80; }
+    .flip-item .margin { font-size: 13px; color: #aaa; }
+    .loading { text-align: center; color: #aaa; padding: 20px; }
+    .api-note { font-size: 11px; color: #666; text-align: center; margin-top: 16px; }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>⚔️ RS Flipping Calculator</h1>
     
-    <div class="input-group">
-      <label>Buy Price (per item)</label>
-      <input type="number" id="buyPrice" placeholder="e.g. 100000">
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('calc')">Calculator</button>
+      <button class="tab" onclick="showTab('search')">Item Search</button>
+      <button class="tab" onclick="showTab('trending')">🔥 Hot Flips</button>
     </div>
     
-    <div class="input-group">
-      <label>Sell Price (per item)</label>
-      <input type="number" id="sellPrice" placeholder="e.g. 110000">
+    <!-- Calculator Panel -->
+    <div id="calc" class="panel show">
+      <div class="input-group">
+        <label>Buy Price (per item)</label>
+        <input type="number" id="buyPrice" placeholder="e.g. 100000">
+      </div>
+      <div class="input-group">
+        <label>Sell Price (per item)</label>
+        <input type="number" id="sellPrice" placeholder="e.g. 110000">
+      </div>
+      <div class="input-group">
+        <label>Quantity</label>
+        <input type="number" id="quantity" value="1" placeholder="e.g. 100">
+      </div>
+      <button onclick="calculate()">Calculate Profit</button>
+      <div class="result" id="result">
+        <div class="result-row"><span>Total Cost</span><span id="totalCost">-</span></div>
+        <div class="result-row"><span>GE Tax (1%)</span><span id="geTax">-</span></div>
+        <div class="result-row"><span>Net After Tax</span><span id="netAfterTax">-</span></div>
+        <div class="result-row"><span>Total Profit</span><span id="totalProfit" class="profit">-</span></div>
+        <div class="result-row"><span>Profit per Item</span><span id="perItem">-</span></div>
+        <div class="result-row"><span>ROI</span><span id="roi">-</span></div>
+      </div>
     </div>
     
-    <div class="input-group">
-      <label>Quantity</label>
-      <input type="number" id="quantity" value="1" placeholder="e.g. 100">
+    <!-- Search Panel -->
+    <div id="search" class="panel">
+      <div class="input-group">
+        <label>Search Items</label>
+        <div class="search-container">
+          <input type="text" id="itemSearch" placeholder="Type item name..." oninput="searchItems(this.value)">
+          <div class="search-results" id="searchResults"></div>
+        </div>
+      </div>
+      <div id="selectedItem" style="display:none;">
+        <div class="input-group">
+          <label>Selected Item</label>
+          <input type="text" id="selectedItemName" readonly>
+        </div>
+        <div class="input-group">
+          <label>Current GE Price</label>
+          <input type="text" id="currentPrice" readonly>
+        </div>
+        <div class="input-group">
+          <label>Your Buy Price</label>
+          <input type="number" id="yourBuyPrice" placeholder="What you'll pay">
+        </div>
+        <div class="input-group">
+          <label>Your Sell Price</label>
+          <input type="number" id="yourSellPrice" placeholder="What you'll sell for">
+        </div>
+        <div class="input-group">
+          <label>Quantity</label>
+          <input type="number" id="flipQty" value="1">
+        </div>
+        <button onclick="calcFlip()">Calculate Flip</button>
+        <div class="result" id="flipResult"></div>
+      </div>
     </div>
     
-    <button onclick="calculate()">Calculate Profit</button>
-    
-    <div class="result" id="result">
-      <div class="result-row">
-        <span>Total Cost</span>
-        <span id="totalCost">-</span>
-      </div>
-      <div class="result-row">
-        <span>GE Tax (1%)</span>
-        <span id="geTax">-</span>
-      </div>
-      <div class="result-row">
-        <span>Net After Tax</span>
-        <span id="netAfterTax">-</span>
-      </div>
-      <div class="result-row">
-        <span>Total Profit</span>
-        <span id="totalProfit" class="profit">-</span>
-      </div>
-      <div class="result-row">
-        <span>Profit per Item</span>
-        <span id="perItem">-</span>
-      </div>
-      <div class="result-row">
-        <span>ROI</span>
-        <span id="roi">-</span>
-      </div>
+    <!-- Hot Flips Panel -->
+    <div id="trending" class="panel">
+      <button class="secondary" onclick="loadHotFlips()">🔄 Refresh</button>
+      <div id="flipsList" class="loading">Loading...</div>
     </div>
     
     <p class="tax-note">GE Tax: 1% per transaction, capped at 5M</p>
+    <p class="api-note">Price data from prices.runescape.wiki</p>
   </div>
 
   <script>
     const MAX_TAX = 5_000_000;
+    let itemMap = {};
+    let prices = {};
+    let selectedItemId = null;
     
-    function formatNumber(num) {
-      return num.toLocaleString();
+    // Tab switching
+    function showTab(tabId) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('show'));
+      event.target.classList.add('active');
+      document.getElementById(tabId).classList.add('show');
+      if (tabId === 'trending') loadHotFlips();
     }
     
+    // Format numbers
+    function formatNumber(num) {
+      return Math.floor(num).toLocaleString();
+    }
+    
+    // Calculate profit
     function calculate() {
       const buyPrice = parseInt(document.getElementById('buyPrice').value) || 0;
       const sellPrice = parseInt(document.getElementById('sellPrice').value) || 0;
       const quantity = parseInt(document.getElementById('quantity').value) || 1;
       
-      // Calculate costs
       const totalBuyCost = buyPrice * quantity;
       const buyTax = Math.min(totalBuyCost * 0.01, MAX_TAX);
       const totalCost = totalBuyCost + buyTax;
       
-      // Calculate revenue
       const totalRevenue = sellPrice * quantity;
       const sellTax = Math.min(totalRevenue * 0.01, MAX_TAX);
       const netRevenue = totalRevenue - sellTax;
       
-      // Profit
       const totalProfit = netRevenue - totalCost;
       const profitPerItem = totalProfit / quantity;
-      const roi = (totalProfit / totalCost) * 100;
+      const roi = totalCost > 0 ? (totalProfit / totalCost) * 100 : 0;
       
-      // Display
       document.getElementById('totalCost').textContent = formatNumber(totalCost) + ' gp';
       document.getElementById('geTax').textContent = formatNumber(buyTax + sellTax) + ' gp';
       document.getElementById('netAfterTax').textContent = formatNumber(netRevenue) + ' gp';
@@ -162,9 +254,127 @@
       perItemEl.className = profitPerItem >= 0 ? 'profit' : 'loss';
       
       document.getElementById('roi').textContent = (roi >= 0 ? '+' : '') + roi.toFixed(2) + '%';
-      
       document.getElementById('result').classList.add('show');
     }
+    
+    // Load item map
+    async function loadItemMap() {
+      if (Object.keys(itemMap).length > 0) return;
+      try {
+        const res = await fetch('https://prices.runescape.wiki/api/v1/osrs/mapping');
+        const data = await res.json();
+        data.forEach(item => { itemMap[item.id] = item; });
+      } catch(e) { console.error('Failed to load items:', e); }
+    }
+    
+    // Load prices
+    async function loadPrices() {
+      if (Object.keys(prices).length > 0) return;
+      try {
+        const res = await fetch('https://prices.runescape.wiki/api/v1/osrs/latest');
+        const data = await res.json();
+        prices = data.data;
+      } catch(e) { console.error('Failed to load prices:', e); }
+    }
+    
+    // Search items
+    async function searchItems(query) {
+      const results = document.getElementById('searchResults');
+      if (!query || query.length < 2) { results.classList.remove('show'); return; }
+      
+      await Promise.all([loadItemMap(), loadPrices()]);
+      
+      const matches = Object.values(itemMap)
+        .filter(item => item.name.toLowerCase().includes(query.toLowerCase()))
+        .slice(0, 10);
+      
+      results.innerHTML = matches.map(item => {
+        const price = prices[item.id];
+        const avgPrice = price ? Math.floor((price.high + price.low) / 2) : 'N/A';
+        return `<div class="search-item" onclick="selectItem(${item.id}, '${item.name}', ${avgPrice})">
+          <span>${item.name}</span>
+          <span class="price">${typeof avgPrice === 'number' ? avgPrice.toLocaleString() + ' gp' : avgPrice}</span>
+        </div>`;
+      }).join('');
+      results.classList.add('show');
+    }
+    
+    // Select item
+    function selectItem(id, name, price) {
+      selectedItemId = id;
+      document.getElementById('searchResults').classList.remove('show');
+      document.getElementById('itemSearch').value = name;
+      document.getElementById('selectedItem').style.display = 'block';
+      document.getElementById('selectedItemName').value = name;
+      document.getElementById('currentPrice').value = typeof price === 'number' ? price.toLocaleString() + ' gp' : price;
+      document.getElementById('yourBuyPrice').value = '';
+      document.getElementById('yourSellPrice').value = '';
+    }
+    
+    // Calculate flip
+    function calcFlip() {
+      const yourBuy = parseInt(document.getElementById('yourBuyPrice').value) || 0;
+      const yourSell = parseInt(document.getElementById('yourSellPrice').value) || 0;
+      const qty = parseInt(document.getElementById('flipQty').value) || 1;
+      
+      if (!yourBuy || !yourSell) return;
+      
+      const cost = yourBuy * qty;
+      const buyTax = Math.min(cost * 0.01, MAX_TAX);
+      const revenue = yourSell * qty;
+      const sellTax = Math.min(revenue * 0.01, MAX_TAX);
+      const profit = revenue - sellTax - cost - buyTax;
+      const perItem = profit / qty;
+      const roi = (profit / (cost + buyTax)) * 100;
+      
+      document.getElementById('flipResult').innerHTML = `
+        <div class="result-row"><span>Total Profit</span><span class="${profit >= 0 ? 'profit' : 'loss'}">${profit >= 0 ? '+' : ''}${formatNumber(profit)} gp</span></div>
+        <div class="result-row"><span>Per Item</span><span class="${perItem >= 0 ? 'profit' : 'loss'}">${perItem >= 0 ? '+' : ''}${formatNumber(perItem)} gp</span></div>
+        <div class="result-row"><span>ROI</span><span>${roi >= 0 ? '+' : ''}${roi.toFixed(2)}%</span></div>
+      `;
+      document.getElementById('flipResult').classList.add('show');
+    }
+    
+    // Load hot flips
+    async function loadHotFlips() {
+      const list = document.getElementById('flipsList');
+      list.innerHTML = '<div class="loading">Loading prices...</div>';
+      
+      await Promise.all([loadItemMap(), loadPrices()]);
+      
+      const flips = Object.entries(prices)
+        .filter(([id, p]) => p.high && p.low)
+        .map(([id, p]) => {
+          const item = itemMap[id];
+          if (!item) return null;
+          const spread = p.high - p.low;
+          const margin = spread / p.low * 100;
+          return { id, name: item.name, high: p.high, low: p.low, spread, margin, limit: item.limit };
+        })
+        .filter(f => f && f.margin > 5 && f.limit > 10)
+        .sort((a, b) => b.margin - a.margin)
+        .slice(0, 20);
+      
+      list.innerHTML = flips.map(f => `
+        <div class="flip-item">
+          <div>
+            <div class="name">${f.name}</div>
+            <div class="margin">Limit: ${f.limit}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="spread">+${f.margin.toFixed(1)}%</div>
+            <div class="margin">${f.low.toLocaleString()} → ${f.high.toLocaleString()}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    // Close search on outside click
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.search-container')) {
+        document.getElementById('searchResults').classList.remove('show');
+      }
+    });
   </script>
 </body>
 </html>
